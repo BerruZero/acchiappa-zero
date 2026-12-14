@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Acchiappa Zero</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #09070d;
+      color: #ffffff;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hud {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+    }
+
+    .hud-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      padding: 8px 12px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: rgba(253, 230, 138, 0.85);
+      font-weight: 700;
+    }
+
+    .hud-value {
+      font-size: 15px;
+      font-weight: 900;
+      color: #fcd34d;
+      line-height: 1.1;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.82);
+      border: 2px solid rgba(52, 211, 153, 0.55);
+      padding: 8px 14px;
+    }
+
+    .timer-value {
+      font-size: 20px;
+      font-weight: 900;
+      color: #6ee7b7;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .btn-sound {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 10px 12px;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    #dodge-toast {
+      pointer-events: none;
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.96);
+      color: #09090b;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 6px 14px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 24px;
+      background: #171717;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-gameover {
+      max-width: 480px;
+      border: 2px solid rgba(239, 68, 68, 0.6);
+    }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fcd34d;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      margin-bottom: 10px;
+    }
+
+    .badge-lose {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    h1 span {
+      color: #fbbf24;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 32px;
+      font-weight: 900;
+      color: #f87171;
+    }
+
+    p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d4d4d8;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(90deg, #f97316, #f59e0b, #facc15);
+      color: #09090b;
+      font-size: 16px;
+      font-weight: 900;
+      padding: 14px 20px;
+      cursor: pointer;
+    }
+
+    .btn-lose {
+      background: linear-gradient(90deg, #ef4444, #f97316, #facc15);
+    }
+
+    .raspberry-box {
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(59, 7, 100, 0.9), #171717);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .quote-bubble {
+      display: inline-block;
+      border-radius: 14px;
+      background: #fcd34d;
+      color: #09090b;
+      border: 2px solid #09090b;
+      font-size: 13px;
+      font-weight: 900;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      animation: wiggle 0.28s infinite ease-in-out;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-2deg) scale(1); }
+      50% { transform: rotate(2deg) scale(1.03); }
+    }
+
+    #raspberry-canvas {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .misses-note {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: #d4d4d8;
+    }
+
+    .misses-note strong {
+      color: #fcd34d;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <header class="hud">
+    <div class="hud-card">
+      <span style="font-size:20px;">🍊</span>
+      <div>
+        <div class="hud-label">Lanci a vuoto</div>
+        <div id="hud-misses" class="hud-value">0</div>
+      </div>
+    </div>
+
+    <div id="timer-box" class="timer-box">
+      <span style="font-size:18px;">⏱️</span>
+      <div style="text-align:center;">
+        <div class="hud-label" style="color:#d4d4d8;">Tempo</div>
+        <div id="hud-timer" class="timer-value">30.0s</div>
+      </div>
+    </div>
+
+    <button id="btn-sound" type="button" class="btn-sound" aria-label="Audio">
+      <span id="sound-icon">🔊</span>
+    </button>
+  </header>
+
+  <div id="dodge-toast">SCHIVATO! Trallalero-la-la-la...</div>
+
+  <section id="start-screen" class="overlay">
+    <div class="card">
+      <div class="badge">🎸 Palco Arcade • 30 Secondi</div>
+      <h1>ACCHIAPPA <span>ZERO</span></h1>
+      <p>
+        Tocca sul palco per lanciare <strong>arance</strong> contro il cantante in pelle nera con cappello da cowboy, occhiali Ray-Ban a una lente e chitarra classica. Canta in loop <em>"trallalero-la-la-la... nessuno mi colpirà"</em> ed è impossibile colpirlo!
+      </p>
+      <button id="btn-start" type="button" class="btn-primary">INIZIA A LANCIARE!</button>
+    </div>
+  </section>
+
+  <section id="gameover-screen" class="overlay hidden">
+    <div class="card card-gameover">
+      <div class="badge badge-lose">Tempo Scaduto</div>
+      <h2>HAI PERSO</h2>
+      <div class="raspberry-box">
+        <div class="quote-bubble">"frate sono pazzo, non mi prende neanche un razzo!!" 😝💨</div>
+        <canvas id="raspberry-canvas" width="280" height="185"></canvas>
+        <p class="misses-note">Arance lanciate a vuoto: <strong id="final-misses">0</strong></p>
+      </div>
+      <button id="btn-retry" type="button" class="btn-primary btn-lose">RIGIOCA ORA</button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      "use strict";
+
+      if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+          const radius = Math.min(r || 0, Math.abs(w) / 2, Math.abs(h) / 2);
+          this.beginPath();
+          this.moveTo(x + radius, y);
+          this.arcTo(x + w, y, x + w, y + h, radius);
+          this.arcTo(x + w, y + h, x, y + h, radius);
+          this.arcTo(x, y + h, x, y, radius);
+          this.arcTo(x, y, x + w, y, radius);
+          this.closePath();
+          return this;
+        };
+      }
+
+      const GAME_DURATION = 30.0;
+      const SING_PHRASE = "trallalero-la-la-la... nessuno mi colpirà";
+
+      const canvas = document.getElementById("game-canvas");
+      const ctx = canvas.getContext("2d");
+      const raspberryCanvas = document.getElementById("raspberry-canvas");
+      const rCtx = raspberryCanvas ? raspberryCanvas.getContext("2d") : null;
+
+      const hudMisses = document.getElementById("hud-misses");
+      const hudTimer = document.getElementById("hud-timer");
+      const timerBox = document.getElementById("timer-box");
+      const dodgeToast = document.getElementById("dodge-toast");
+      const startScreen = document.getElementById("start-screen");
+      const gameoverScreen = document.getElementById("gameover-screen");
+      const finalMisses = document.getElementById("final-misses");
+
+      const btnStart = document.getElementById("btn-start");
+      const btnRetry = document.getElementById("btn-retry");
+      const btnSound = document.getElementById("btn-sound");
+      const soundIcon = document.getElementById("sound-icon");
+
+      const state = {
+        phase: "start",
+        timeLeft: GAME_DURATION,
+        misses: 0,
+        lastFrameTime: 0,
+        elapsed: 0,
+        soundEnabled: true,
+        lastSingTime: -10,
+        lastSpeechTime: -10,
+        toastTimeout: null,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        stageTop: 0,
+        stageFloor: 0
+      };
+
+      const singer = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.75,
+        vx: 250,
+        facing: 1,
+        stridePhase: 0,
+        guitarPhase: 0,
+        singPhase: 0,
+        dodgeFlash: 0,
+        afterimages: []
+      };
+
+      const oranges = [];
+      const particles = [];
+      const notes = [];
+
+      const audioEngine = {
+        ctx: null,
+        ensureContext() {
+          if (!state.soundEnabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume().catch(function () {});
+            }
+            return this.ctx;
+          } catch (_e) {
+            return null;
+          }
+        },
+        playThrow() {
+          const actx = this.ensureContext();
+          if (!actx) return;
+          try {
+            const now = actx.currentTime;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(340, now);
+            osc.frequency.exponentialRampToValueAtTime(720, now + 0.11);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+          } catch (_e) {}
+        },
+        playDodge() {
+          const actx = this.ensureContext();
+          if (!actx) return;
+          try {
+            const now = actx.currentTime;
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(1150, now + 0.13);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } catch (_e) {}
+        },
+        playGuitarStrum() {
+          const actx = this.ensureContext();
+          if (!actx) return;
+          try {
+            const now = actx.currentTime;
+            const freqs = [196.0, 246.94, 293.66, 392.0];
+            freqs.forEach(function (f, idx) {
+              const osc = actx.createOscillator();
+              const gain = actx.createGain();
+              osc.type = "triangle";
+              osc.frequency.setValueAtTime(f, now + idx * 0.025);
+              gain.gain.setValueAtTime(0.03, now + idx * 0.025);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.025 + 0.22);
+              osc.connect(gain);
+              gain.connect(actx.destination);
+              osc.start(now + idx * 0.025);
+              osc.stop(now + idx * 0.025 + 0.24);
+            });
+          } catch (_e) {}
+        },
+        playRaspberry() {
+          const actx = this.ensureContext();
+          if (!actx) return;
+          try {
+            const now = actx.currentTime;
+            const duration = 0.72;
+            const osc = actx.createOscillator();
+            const lfo = actx.createOscillator();
+            const lfoGain = actx.createGain();
+            const filter = actx.createBiquadFilter();
+            const gain = actx.createGain();
+
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(145, now);
+            osc.frequency.linearRampToValueAtTime(112, now + duration);
+
+            lfo.type = "sine";
+            lfo.frequency.setValueAtTime(36, now);
+            lfoGain.gain.setValueAtTime(34, now);
+
+            filter.type = "lowpass";
+            filter.frequency.setValueAtTime(680, now);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.18, now + 0.04);
+            gain.gain.setValueAtTime(0.16, now + duration - 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            lfo.connect(lfoGain);
+            lfoGain.connect(osc.frequency);
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(actx.destination);
+
+            lfo.start(now);
+            osc.start(now);
+            lfo.stop(now + duration + 0.02);
+            osc.stop(now + duration + 0.02);
+          } catch (_e) {}
+        },
+        speakItalian(text) {
+          if (!state.soundEnabled) return;
+          try {
+            if (!("speechSynthesis" in window)) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = "it-IT";
+            utter.rate = 1.08;
+            utter.pitch = 1.15;
+            utter.volume = 0.9;
+            window.speechSynthesis.speak(utter);
+          } catch (_e) {}
+        }
+      };
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        canvas.width = Math.floor(state.width * dpr);
+        canvas.height = Math.floor(state.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.stageTop = Math.max(76, state.height * 0.16);
+        state.stageFloor = Math.min(state.height - 28, state.height * 0.84);
+
+        const margin = Math.max(60, state.width * 0.12);
+        singer.x = Math.max(margin, Math.min(state.width - margin, singer.x));
+        singer.y = state.stageFloor;
+      }
+
+      function updateSoundUI() {
+        soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+      }
+
+      function showDodgeToast() {
+        dodgeToast.style.opacity = "1";
+        if (state.toastTimeout) clearTimeout(state.toastTimeout);
+        state.toastTimeout = setTimeout(function () {
+          dodgeToast.style.opacity = "0";
+        }, 650);
+      }
+
+      function updateHUD() {
+        hudMisses.textContent = String(state.misses);
+        const clamped = Math.max(0, state.timeLeft);
+        hudTimer.textContent = clamped.toFixed(1) + "s";
+
+        if (clamped <= 7) {
+          timerBox.style.borderColor = "#ef4444";
+          hudTimer.style.color = "#f87171";
+        } else if (clamped <= 15) {
+          timerBox.style.borderColor = "#fbbf24";
+          hudTimer.style.color = "#fcd34d";
+        } else {
+          timerBox.style.borderColor = "rgba(52, 211, 153, 0.55)";
+          hudTimer.style.color = "#6ee7b7";
+        }
+      }
+
+      function startGame() {
+        state.phase = "playing";
+        state.timeLeft = GAME_DURATION;
+        state.misses = 0;
+        state.lastFrameTime = performance.now();
+        state.elapsed = 0;
+        state.lastSingTime = -10;
+        state.lastSpeechTime = -10;
+
+        oranges.length = 0;
+        particles.length = 0;
+        notes.length = 0;
+        singer.afterimages.length = 0;
+
+        singer.x = state.width * 0.5;
+        singer.y = state.stageFloor;
+        singer.vx = Math.max(220, state.width * 0.34);
+        singer.facing = 1;
+        singer.dodgeFlash = 0;
+
+        startScreen.classList.add("hidden");
+        gameoverScreen.classList.add("hidden");
+        updateHUD();
+
+        audioEngine.ensureContext();
+        audioEngine.playGuitarStrum();
+        audioEngine.speakItalian(SING_PHRASE);
+      }
+
+      function triggerGameOver() {
+        if (state.phase === "gameover") return;
+        state.phase = "gameover";
+        state.timeLeft = 0;
+        updateHUD();
+
+        finalMisses.textContent = String(state.misses);
+        gameoverScreen.classList.remove("hidden");
+        dodgeToast.style.opacity = "0";
+
+        audioEngine.playRaspberry();
+        audioEngine.speakItalian("frate sono pazzo, non mi prende neanche un razzo!!");
+      }
+
+      function spawnOrangeAt(targetX, targetY) {
+        if (state.phase !== "playing") return;
+
+        const startX = state.width * 0.5 + (Math.random() - 0.5) * Math.min(160, state.width * 0.25);
+        const startY = state.height + 16;
+        const clampedX = Math.max(24, Math.min(state.width - 24, targetX));
+        const clampedY = Math.max(state.stageTop + 10, Math.min(state.stageFloor + 10, targetY));
+
+        const flightTime = 0.42;
+        const gravity = 760;
+        const vx = (clampedX - startX) / flightTime;
+        const vy = (clampedY - startY - 0.5 * gravity * flightTime * flightTime) / flightTime;
+
+        oranges.push({
+          x: startX,
+          y: startY,
+          vx: vx,
+          vy: vy,
+          gravity: gravity,
+          radius: 15,
+          angle: 0,
+          spin: (Math.random() > 0.5 ? 1 : -1) * 11,
+          evaded: false
+        });
+
+        state.misses += 1;
+        updateHUD();
+        audioEngine.playThrow();
+      }
+
+      function spawnSplash(x, y) {
+        for (let i = 0; i < 12; i++) {
+          const a = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+          const spd = 65 + Math.random() * 145;
+          particles.push({
+            x: x,
+            y: y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 50,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7,
+            radius: 3 + Math.random() * 4,
+            color: i % 2 === 0 ? "#fb923c" : "#fde047"
+          });
+        }
+      }
+
+      function spawnMusicalNote(x, y) {
+        const glyphs = ["♪", "♫", "♬"];
+        const colors = ["#fde047", "#f472b6", "#38bdf8", "#fb923c"];
+        notes.push({
+          x: x + (Math.random() - 0.5) * 34,
+          y: y - 78,
+          vy: -42 - Math.random() * 24,
+          vx: (Math.random() - 0.5) * 36,
+          life: 1.1,
+          maxLife: 1.1,
+          glyph: glyphs[Math.floor(Math.random() * glyphs.length)],
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+
+      function forceSingerDodge(orangeX) {
+        const margin = Math.max(65, state.width * 0.13);
+        singer.afterimages.push({
+          x: singer.x,
+          y: singer.y,
+          facing: singer.facing,
+          alpha: 0.55
+        });
+
+        const goRight = orangeX < singer.x ? true : (orangeX > singer.x ? false : Math.random() > 0.5);
+        const jumpDist = Math.max(105, state.width * 0.18);
+        let nextX = goRight ? singer.x + jumpDist : singer.x - jumpDist;
+
+        if (nextX > state.width - margin) {
+          nextX = Math.max(margin, singer.x - jumpDist);
+          singer.vx = -Math.abs(singer.vx);
+          singer.facing = -1;
+        } else if (nextX < margin) {
+          nextX = Math.min(state.width - margin, singer.x + jumpDist);
+          singer.vx = Math.abs(singer.vx);
+          singer.facing = 1;
+        } else {
+          singer.vx = (goRight ? 1 : -1) * Math.max(240, Math.abs(singer.vx));
+          singer.facing = goRight ? 1 : -1;
+        }
+
+        singer.x = nextX;
+        singer.dodgeFlash = 0.25;
+
+        audioEngine.playDodge();
+        showDodgeToast();
+      }
+
+      function drawSinger(targetCtx, x, y, opts) {
+        const facing = opts.facing || 1;
+        const stridePhase = opts.stridePhase || 0;
+        const guitarPhase = opts.guitarPhase || 0;
+        const singPhase = opts.singPhase || 0;
+        const dodgeFlash = opts.dodgeFlash || 0;
+        const scale = opts.scale || 1;
+        const raspberry = Boolean(opts.raspberry);
+
+        targetCtx.save();
+        targetCtx.translate(x, y);
+        targetCtx.scale(scale, scale);
+
+        targetCtx.fillStyle = "rgba(0, 0, 0, 0.42)";
+        targetCtx.beginPath();
+        targetCtx.ellipse(0, 4, 34, 9, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        const bob = Math.abs(Math.sin(stridePhase)) * 5;
+        targetCtx.translate(0, -bob);
+
+        if (dodgeFlash > 0) {
+          targetCtx.shadowColor = "#fde047";
+          targetCtx.shadowBlur = 16;
+        }
+
+        const legSwing = Math.sin(stridePhase) * 11;
+
+        targetCtx.strokeStyle = "#18181b";
+        targetCtx.lineWidth = 10;
+        targetCtx.lineCap = "round";
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(-8, -32);
+        targetCtx.lineTo(-10 - legSwing, -4);
+        targetCtx.stroke();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(8, -32);
+        targetCtx.lineTo(10 + legSwing, -4);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = "#27272a";
+        targetCtx.beginPath();
+        targetCtx.ellipse(-10 - legSwing, 0, 9, 5, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(10 + legSwing, 0, 9, 5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Camicia di pelle nera
+        targetCtx.fillStyle = "#111113";
+        targetCtx.strokeStyle = "#3f3f46";
+        targetCtx.lineWidth = 1.5;
+        targetCtx.beginPath();
+        targetCtx.roundRect(-17, -74, 34, 44, 8);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = "rgba(255,255,255,0.22)";
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-6, -70);
+        targetCtx.lineTo(-8, -34);
+        targetCtx.stroke();
+
+        // Giacca di pelle nera
+        targetCtx.fillStyle = "#09090b";
+        targetCtx.strokeStyle = "#52525b";
+        targetCtx.lineWidth = 1.8;
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(-19, -76);
+        targetCtx.lineTo(-8, -76);
+        targetCtx.lineTo(-10, -32);
+        targetCtx.lineTo(-22, -32);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(8, -76);
+        targetCtx.lineTo(19, -76);
+        targetCtx.lineTo(22, -32);
+        targetCtx.lineTo(10, -32);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Chitarra classica
+        targetCtx.save();
+        targetCtx.translate(facing * 2, -52);
+        targetCtx.rotate(-0.32 * facing + Math.sin(guitarPhase) * 0.05);
+
+        targetCtx.fillStyle = "#78350f";
+        targetCtx.fillRect(facing * 6, -4, facing * 34, 7);
+
+        targetCtx.fillStyle = "#451a03";
+        targetCtx.fillRect(facing * 38, -6, facing * 9, 11);
+
+        targetCtx.fillStyle = "#d97706";
+        targetCtx.strokeStyle = "#78350f";
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.ellipse(-8, 0, 14, 11, 0, 0, Math.PI * 2);
+        targetCtx.ellipse(4, 0, 11, 8.5, 0, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = "#291206";
+        targetCtx.beginPath();
+        targetCtx.arc(-5, 0, 5.5, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.restore();
+
+        const strumY = Math.sin(guitarPhase * 2) * 5;
+        targetCtx.strokeStyle = "#18181b";
+        targetCtx.lineWidth = 8.5;
+        targetCtx.beginPath();
+        targetCtx.moveTo(facing * 14, -68);
+        targetCtx.lineTo(facing * 6, -48 + strumY);
+        targetCtx.stroke();
+
+        // Testa
+        targetCtx.fillStyle = "#fed7aa";
+        targetCtx.strokeStyle = "#c28b5e";
+        targetCtx.lineWidth = 1.5;
+        targetCtx.beginPath();
+        targetCtx.arc(0, -90, 15, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Occhi + Ray-Ban con una sola lente
+        const eyeOffsetX = facing * 4;
+        const leftEyeX = -6 + eyeOffsetX * 0.4;
+        const rightEyeX = 6 + eyeOffsetX * 0.4;
+        const eyeY = -91;
+
+        targetCtx.fillStyle = "#ffffff";
+        targetCtx.beginPath();
+        targetCtx.arc(leftEyeX, eyeY, 3.6, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.fillStyle = "#18181b";
+        targetCtx.beginPath();
+        targetCtx.arc(leftEyeX + facing * 1, eyeY, 1.8, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        targetCtx.strokeStyle = "#09090b";
+        targetCtx.lineWidth = 2.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(leftEyeX + 4.5, eyeY - 1);
+        targetCtx.lineTo(rightEyeX - 4.5, eyeY - 1);
+        targetCtx.stroke();
+
+        targetCtx.beginPath();
+        targetCtx.roundRect(leftEyeX - 5, eyeY - 4.2, 10, 7.5, 2.5);
+        targetCtx.stroke();
+
+        targetCtx.fillStyle = "#09090b";
+        targetCtx.beginPath();
+        targetCtx.roundRect(rightEyeX - 5, eyeY - 4.2, 10, 7.5, 2.5);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = "rgba(255,255,255,0.65)";
+        targetCtx.lineWidth = 1.3;
+        targetCtx.beginPath();
+        targetCtx.moveTo(rightEyeX - 3, eyeY - 2.5);
+        targetCtx.lineTo(rightEyeX + 1.5, eyeY + 1.5);
+        targetCtx.stroke();
+
+        const mouthX = facing * 3;
+        const mouthY = -81;
+        if (raspberry) {
+          const flutter = Math.sin(singPhase * 3.2) * 3.5;
+          targetCtx.fillStyle = "#450a0a";
+          targetCtx.beginPath();
+          targetCtx.ellipse(mouthX, mouthY, 7, 4.5, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          targetCtx.fillStyle = "#fb7185";
+          targetCtx.beginPath();
+          targetCtx.ellipse(mouthX + facing * 6, mouthY + 1 + flutter * 0.3, 6.5, 3.8, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else {
+          const openAmt = 2.5 + Math.abs(Math.sin(singPhase)) * 4.5;
+          targetCtx.fillStyle = "#7f1d1d";
+          targetCtx.beginPath();
+          targetCtx.ellipse(mouthX, mouthY, 5.5, openAmt, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        // Cappello da cowboy nero
+        targetCtx.fillStyle = "#18181b";
+        targetCtx.strokeStyle = "#3f3f46";
+        targetCtx.lineWidth = 1.5;
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(-28, -101);
+        targetCtx.quadraticCurveTo(-16, -96, 0, -100);
+        targetCtx.quadraticCurveTo(16, -96, 28, -101);
+        targetCtx.quadraticCurveTo(18, -106, 0, -103);
+        targetCtx.quadraticCurveTo(-18, -106, -28, -101);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.beginPath();
+        targetCtx.moveTo(-14, -102);
+        targetCtx.lineTo(-11, -118);
+        targetCtx.quadraticCurveTo(0, -113, 11, -118);
+        targetCtx.lineTo(14, -102);
+        targetCtx.closePath();
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        targetCtx.strokeStyle = "#f59e0b";
+        targetCtx.lineWidth = 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-13, -103);
+        targetCtx.lineTo(13, -103);
+        targetCtx.stroke();
+
+        targetCtx.restore();
+      }
+
+      function drawSingBubble() {
+        if (state.phase !== "playing") return;
+
+        const bx = Math.max(130, Math.min(state.width - 130, singer.x));
+        const by = Math.max(state.stageTop + 18, singer.y - 156);
+
+        ctx.save();
+        ctx.font = "800 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        const textWidth = ctx.measureText(SING_PHRASE).width;
+        const padX = 12;
+        const boxW = Math.min(state.width - 20, textWidth + padX * 2);
+        const boxH = 28;
+        const left = bx - boxW * 0.5;
+        const top = by - boxH * 0.5;
+
+        ctx.fillStyle = "rgba(255, 251, 235, 0.96)";
+        ctx.strokeStyle = "#18181b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(left, top, boxW, boxH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 251, 235, 0.96)";
+        ctx.beginPath();
+        ctx.moveTo(bx - 6, top + boxH);
+        ctx.lineTo(bx + 6, top + boxH);
+        ctx.lineTo(bx, top + boxH + 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#09090b";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(SING_PHRASE, bx, by + 0.5);
+        ctx.restore();
+      }
+
+      function drawStage() {
+        const w = state.width;
+        const h = state.height;
+        const floorY = state.stageFloor;
+
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+        bgGrad.addColorStop(0, "#12081c");
+        bgGrad.addColorStop(0.55, "#260f36");
+        bgGrad.addColorStop(1, "#160a22");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        const spotPositions = [w * 0.25, w * 0.5, w * 0.75];
+        spotPositions.forEach(function (sx, idx) {
+          const coneGrad = ctx.createLinearGradient(sx, state.stageTop - 20, sx, floorY);
+          coneGrad.addColorStop(0, idx === 1 ? "rgba(253, 224, 71, 0.20)" : "rgba(244, 114, 182, 0.14)");
+          coneGrad.addColorStop(1, "rgba(253, 224, 71, 0)");
+          ctx.fillStyle = coneGrad;
+          ctx.beginPath();
+          ctx.moveTo(sx - 18, state.stageTop - 20);
+          ctx.lineTo(sx + 18, state.stageTop - 20);
+          ctx.lineTo(sx + 115, floorY);
+          ctx.lineTo(sx - 115, floorY);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+        floorGrad.addColorStop(0, "#7c2d12");
+        floorGrad.addColorStop(0.25, "#451a03");
+        floorGrad.addColorStop(1, "#1c0a02");
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, floorY, w, h - floorY);
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(0, floorY - 3, w, 4);
+
+        const curtainW = Math.max(28, w * 0.06);
+        ctx.fillStyle = "#991b1b";
+        ctx.fillRect(0, 0, curtainW, floorY);
+        ctx.fillRect(w - curtainW, 0, curtainW, floorY);
+      }
+
+      function drawOranges() {
+        oranges.forEach(function (o) {
+          ctx.save();
+          ctx.translate(o.x, o.y);
+          ctx.rotate(o.angle);
+
+          ctx.fillStyle = "#f97316";
+          ctx.strokeStyle = "#9a3412";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, o.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath();
+          ctx.ellipse(4, -o.radius + 1, 6, 3, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+        });
+      }
+
+      function drawParticlesAndNotes() {
+        particles.forEach(function (p) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        notes.forEach(function (n) {
+          const alpha = Math.max(0, n.life / n.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = n.color;
+          ctx.font = "900 20px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(n.glyph, n.x, n.y);
+          ctx.restore();
+        });
+      }
+
+      function drawRaspberryScene(nowSec) {
+        if (!rCtx || !raspberryCanvas) return;
+        const rw = raspberryCanvas.width;
+        const rh = raspberryCanvas.height;
+
+        rCtx.clearRect(0, 0, rw, rh);
+        const grad = rCtx.createLinearGradient(0, 0, 0, rh);
+        grad.addColorStop(0, "#3b0764");
+        grad.addColorStop(1, "#180524");
+        rCtx.fillStyle = grad;
+        rCtx.fillRect(0, 0, rw, rh);
+
+        rCtx.fillStyle = "#7c2d12";
+        rCtx.fillRect(0, rh - 26, rw, 26);
+
+        rCtx.strokeStyle = "#fde047";
+        rCtx.lineWidth = 2.5;
+        for (let i = 1; i <= 3; i++) {
+          const pulse = (nowSec * 6 + i * 0.4) % 1;
+          const rad = 10 + i * 8 + pulse * 6;
+          rCtx.globalAlpha = Math.max(0, 1 - pulse * 0.7);
+          rCtx.beginPath();
+          rCtx.arc(rw * 0.5 + 24, rh - 108, rad, -0.55, 0.55);
+          rCtx.stroke();
+        }
+        rCtx.globalAlpha = 1;
+
+        drawSinger(rCtx, rw * 0.5 - 6, rh - 24, {
+          facing: 1,
+          stridePhase: nowSec * 9,
+          guitarPhase: nowSec * 12,
+          singPhase: nowSec * 14,
+          dodgeFlash: 0,
+          scale: 1.18,
+          raspberry: true
+        });
+      }
+
+      function update(dt) {
+        state.elapsed += dt;
+
+        const margin = Math.max(60, state.width * 0.12);
+        singer.x += singer.vx * dt;
+        if (singer.x > state.width - margin) {
+          singer.x = state.width - margin;
+          singer.vx = -Math.abs(singer.vx);
+          singer.facing = -1;
+        } else if (singer.x < margin) {
+          singer.x = margin;
+          singer.vx = Math.abs(singer.vx);
+          singer.facing = 1;
+        }
+
+        singer.stridePhase += dt * 9;
+        singer.guitarPhase += dt * 11;
+        singer.singPhase += dt * 13;
+        if (singer.dodgeFlash > 0) singer.dodgeFlash -= dt;
+
+        for (let i = singer.afterimages.length - 1; i >= 0; i--) {
+          singer.afterimages[i].alpha -= dt * 2.2;
+          if (singer.afterimages[i].alpha <= 0) singer.afterimages.splice(i, 1);
+        }
+
+        if (state.phase === "playing") {
+          state.timeLeft -= dt;
+          updateHUD();
+
+          if (state.elapsed - state.lastSingTime >= 0.42) {
+            state.lastSingTime = state.elapsed;
+            spawnMusicalNote(singer.x, singer.y);
+          }
+
+          if (state.elapsed - state.lastSpeechTime >= 4.2) {
+            state.lastSpeechTime = state.elapsed;
+            audioEngine.playGuitarStrum();
+            audioEngine.speakItalian(SING_PHRASE);
+          }
+
+          if (state.timeLeft <= 0) {
+            triggerGameOver();
+            return;
+          }
+        }
+
+        for (let i = oranges.length - 1; i >= 0; i--) {
+          const o = oranges[i];
+          o.vy += o.gravity * dt;
+          o.x += o.vx * dt;
+          o.y += o.vy * dt;
+          o.angle += o.spin * dt;
+
+          const dx = o.x - singer.x;
+          const dy = o.y - (singer.y - 56);
+          const dist = Math.hypot(dx, dy);
+
+          if (!o.evaded && dist < 84) {
+            o.evaded = true;
+            forceSingerDodge(o.x);
+          }
+
+          if (dist < 42) {
+            forceSingerDodge(o.x);
+            spawnSplash(o.x, o.y);
+            oranges.splice(i, 1);
+            continue;
+          }
+
+          if (o.y > state.height + 40 || o.x < -50 || o.x > state.width + 50) {
+            oranges.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vy += 260 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = notes.length - 1; i >= 0; i--) {
+          const n = notes[i];
+          n.life -= dt;
+          n.x += n.vx * dt;
+          n.y += n.vy * dt;
+          if (n.life <= 0) notes.splice(i, 1);
+        }
+      }
+
+      function render(nowMs) {
+        const nowSec = nowMs * 0.001;
+        drawStage();
+
+        singer.afterimages.forEach(function (img) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, img.alpha * 0.45);
+          drawSinger(ctx, img.x, img.y, {
+            facing: img.facing,
+            stridePhase: singer.stridePhase,
+            guitarPhase: singer.guitarPhase,
+            singPhase: singer.singPhase
+          });
+          ctx.restore();
+        });
+
+        drawSinger(ctx, singer.x, singer.y, {
+          facing: singer.facing,
+          stridePhase: singer.stridePhase,
+          guitarPhase: singer.guitarPhase,
+          singPhase: singer.singPhase,
+          dodgeFlash: singer.dodgeFlash
+        });
+
+        drawSingBubble();
+        drawOranges();
+        drawParticlesAndNotes();
+
+        if (state.phase === "gameover") {
+          drawRaspberryScene(nowSec);
+        }
+      }
+
+      function loop(nowMs) {
+        if (!state.lastFrameTime) state.lastFrameTime = nowMs;
+        const dt = Math.min(0.05, Math.max(0.001, (nowMs - state.lastFrameTime) * 0.001));
+        state.lastFrameTime = nowMs;
+
+        update(dt);
+        render(nowMs);
+        requestAnimationFrame(loop);
+      }
+
+      function bindButton(el, handler) {
+        if (!el) return;
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          handler();
+        });
+      }
+
+      bindButton(btnStart, startGame);
+      bindButton(btnRetry, startGame);
+
+      bindButton(btnSound, function () {
+        state.soundEnabled = !state.soundEnabled;
+        updateSoundUI();
+        if (!state.soundEnabled && "speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_e) {}
+        } else if (state.soundEnabled) {
+          audioEngine.ensureContext();
+        }
+      });
+
+      canvas.addEventListener("pointerdown", function (e) {
+        if (state.phase !== "playing") return;
+        const rect = canvas.getBoundingClientRect();
+        spawnOrangeAt(e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      resizeCanvas();
+      updateSoundUI();
+      updateHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
